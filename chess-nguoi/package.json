@@ -1,0 +1,15 @@
+{
+  "name": "chess-game-nguoi",
+  "version": "1.0.0",
+  "description": "Chess game - Player vs Player online",
+  "main": "index.js",
+  "scripts": {
+    "start": "npm run build && npm run serve",
+    "build": "echo 'Static files ready'",
+    "serve": "python -m http.server 3000 --directory FE",
+    "dev": "python -m http.server 3000 --directory FE"
+  },
+  "keywords": ["chess", "game", "multiplayer"],
+  "author": "",
+  "license": "MIT"
+}

@@ -1,0 +1,8 @@
+{
+  "buildCommand": "echo 'Static build'",
+  "outputDirectory": "FE",
+  "framework": "other",
+  "env": {
+    "BACKEND_URL": "@backend-url"
+  }
+}

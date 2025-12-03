@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cờ Vua - Người Với Người</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .login-panel {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            width: 300px;
+            height: fit-content;
+        }
+
+        .login-panel h2 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #555;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .game-info {
+            color: #ddd;
+            font-size: 12px;
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+
+        .game-board-container {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            display: none;
+            min-width: 550px;
+        }
+
+        .game-board-container.active {
+            display: block;
+        }
+
+        .board-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .board-header h2 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .game-status {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+
+        .status-item {
+            flex: 1;
+            text-align: center;
+        }
+
+        .status-item label {
+            display: block;
+            color: #666;
+            font-size: 12px;
+            margin-bottom: 3px;
+        }
+
+        .status-item span {
+            display: block;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .status-item.active span {
+            color: #667eea;
+            font-size: 18px;
+        }
+
+        .chessboard {
+            width: 480px;
+            height: 480px;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 0;
+            margin-bottom: 20px;
+            border: 3px solid #333;
+            background: #111;
+        }
+
+        .square {
+            width: 60px;
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 40px;
+            user-select: none;
+            position: relative;
+            transition: background-color 0.2s;
+        }
+
+        .square.light {
+            background: #f0d9b5;
+        }
+
+        .square.dark {
+            background: #b58863;
+        }
+
+        .square.selected {
+            background: #baca44 !important;
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .square.highlight {
+            background: #baca44 !important;
+        }
+
+        .square.possible-move {
+            position: relative;
+        }
+
+        .square.possible-move::after {
+            content: '';
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #baca44;
+            border-radius: 50%;
+            opacity: 0.7;
+        }
+
+        .square.possible-move.capture::after {
+            width: 18px;
+            height: 18px;
+            border: 3px solid #e63946;
+            background: transparent;
+        }
+
+        .square:hover {
+            filter: brightness(1.1);
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn-control {
+            flex: 1;
+            padding: 10px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .btn-control:hover {
+            background: #764ba2;
+        }
+
+        .btn-control:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .moves-history {
+            background: #f5f5f5;
+            border-radius: 8px;
+            padding: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+
+        .moves-history h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .move-item {
+            padding: 5px;
+            color: #666;
+            font-size: 14px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .move-item:last-child {
+            border-bottom: none;
+        }
+
+        .error-message {
+            color: #e63946;
+            background: #ffe0e0;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .success-message {
+            color: #06a77d;
+            background: #e0ffe8;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .player-color {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .player-color.white {
+            background: #f0d9b5;
+            border: 2px solid #333;
+        }
+
+        .player-color.black {
+            background: #333;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .chessboard {
+                width: 360px;
+                height: 360px;
+                grid-template-columns: repeat(8, 1fr);
+            }
+
+            .square {
+                width: 45px;
+                height: 45px;
+                font-size: 30px;
+            }
+
+            .game-board-container {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Login Panel -->
+        <div class="login-panel" id="loginPanel">
+            <h2>🎮 Cờ Vua</h2>
+            
+            <div class="form-group">
+                <label for="playerName">Tên của bạn:</label>
+                <input type="text" id="playerName" placeholder="Nhập tên..." maxlength="20">
+            </div>
+
+            <div class="form-group">
+                <label for="roomId">ID Phòng:</label>
+                <input type="text" id="roomId" placeholder="Nhập hoặc tạo ID phòng..." maxlength="20">
+            </div>
+
+            <button class="btn" id="joinBtn" onclick="joinGame()">Vào Phòng</button>
+
+            <div class="error-message" id="loginError"></div>
+            <div class="success-message" id="loginSuccess"></div>
+
+            <div class="game-info">
+                💡 <strong>Hướng dẫn:</strong>
+                <br>• Nhập ID phòng để tạo hoặc tham gia
+                <br>• Chia sẻ ID phòng cho bạn bè
+                <br>• Người thứ nhất là Trắng, người thứ hai là Đen
+            </div>
+        </div>
+
+        <!-- Game Board -->
+        <div class="game-board-container" id="gameContainer">
+            <div class="board-header">
+                <h2>🎮 Trò Chơi Cờ Vua</h2>
+                <p id="gameTitle"></p>
+            </div>
+
+            <div class="game-status">
+                <div class="status-item" id="whiteStatus">
+                    <label>Người Trắng</label>
+                    <span id="whiteName">Chờ...</span>
+                </div>
+                <div class="status-item active" id="turnStatus">
+                    <label>Lượt Chơi</label>
+                    <span id="currentTurn">Trắng</span>
+                </div>
+                <div class="status-item" id="blackStatus">
+                    <label>Người Đen</label>
+                    <span id="blackName">Chờ...</span>
+                </div>
+            </div>
+
+            <div class="chessboard" id="chessboard"></div>
+
+            <div class="error-message" id="gameError"></div>
+            <div class="success-message" id="gameSuccess"></div>
+
+            <div class="controls">
+                <button class="btn-control" id="resetBtn" onclick="resetGame()">Chơi Lại</button>
+                <button class="btn-control" id="leaveBtn" onclick="leaveGame()">Rời Phòng</button>
+            </div>
+
+            <div class="moves-history" id="movesHistory">
+                <h4>📝 Lịch Sử Nước Đi</h4>
+                <div id="movesList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let gameState = null;
+        let currentPlayerColor = null;
+        let currentRoomId = null;
+        let selectedSquare = null;
+
+        // Piece symbols
+        const pieces = {
+            'P': '♟', 'N': '♞', 'B': '♝', 'R': '♜', 'Q': '♛', 'K': '♚',
+            'p': '♙', 'n': '♘', 'b': '♗', 'r': '♖', 'q': '♕', 'k': '♔'
+        };
+
+        const pieceMap = {
+            'K': '♔', 'Q': '♕', 'R': '♖', 'B': '♗', 'N': '♘', 'P': '♙',
+            'k': '♚', 'q': '♛', 'r': '♜', 'b': '♝', 'n': '♞', 'p': '♟'
+        };
+
+        // Socket events
+        socket.on('connect', function() {
+            showMessage('Đã kết nối đến máy chủ', 'success', 'loginSuccess');
+        });
+
+        socket.on('room_joined', function(data) {
+            currentPlayerColor = data.player_color;
+            currentRoomId = data.room_id;
+            gameState = data.game_state;
+            
+            document.getElementById('loginPanel').style.display = 'none';
+            document.getElementById('gameContainer').classList.add('active');
+            document.getElementById('gameTitle').textContent = `Phòng: ${data.room_id} | Bạn chơi: ${currentPlayerColor === 'white' ? '♔ Trắng' : '♚ Đen'}`;
+            
+            updateBoard();
+            updateStatus();
+            showMessage(`Vào phòng thành công! Bạn chơi với màu ${currentPlayerColor}`, 'success', 'gameSuccess');
+        });
+
+        socket.on('player_joined', function(data) {
+            gameState = data.game_state;
+            updateBoard();
+            updateStatus();
+            showMessage(`${data.player_name} (${data.player_color}) đã vào phòng`, 'success', 'gameSuccess');
+        });
+
+        socket.on('move_made', function(data) {
+            gameState = data.game_state;
+            updateBoard();
+            updateStatus();
+            addMoveToHistory(data.from, data.to);
+        });
+
+        socket.on('game_reset', function(data) {
+            gameState = data.game_state;
+            selectedSquare = null;
+            updateBoard();
+            updateStatus();
+            document.getElementById('movesList').innerHTML = '';
+            showMessage('Trò chơi đã được đặt lại', 'success', 'gameSuccess');
+        });
+
+        socket.on('error', function(data) {
+            showMessage(data.message, 'error', 'gameError');
+        });
+
+        socket.on('player_left', function(data) {
+            showMessage('Người chơi khác đã rời phòng', 'error', 'gameError');
+        });
+
+        function joinGame() {
+            const playerName = document.getElementById('playerName').value.trim();
+            const roomId = document.getElementById('roomId').value.trim();
+
+            if (!playerName) {
+                showMessage('Vui lòng nhập tên', 'error', 'loginError');
+                return;
+            }
+
+            if (!roomId) {
+                showMessage('Vui lòng nhập ID phòng', 'error', 'loginError');
+                return;
+            }
+
+            socket.emit('join_room', {
+                room_id: roomId,
+                player_name: playerName
+            });
+        }
+
+        function resetGame() {
+            if (confirm('Bạn có chắc chắn muốn chơi lại?')) {
+                socket.emit('reset_game', { room_id: currentRoomId });
+            }
+        }
+
+        function leaveGame() {
+            if (confirm('Bạn có chắc chắn muốn rời phòng?')) {
+                location.reload();
+            }
+        }
+
+        function updateBoard() {
+            const board = document.getElementById('chessboard');
+            board.innerHTML = '';
+
+            const fen = gameState.fen;
+            const boardArray = fenToBoard(fen);
+
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const square = document.createElement('div');
+                    const isLight = (row + col) % 2 === 0;
+                    square.className = `square ${isLight ? 'light' : 'dark'}`;
+                    
+                    const piece = boardArray[row][col];
+                    if (piece !== '.') {
+                        square.textContent = pieceMap[piece] || piece;
+                    }
+
+                    const squareNotation = String.fromCharCode(97 + col) + (8 - row);
+                    square.dataset.square = squareNotation;
+
+                    square.onclick = () => handleSquareClick(squareNotation, square);
+
+                    board.appendChild(square);
+                }
+            }
+        }
+
+        function updateStatus() {
+            document.getElementById('currentTurn').textContent = 
+                gameState.turn === 'white' ? '♔ Trắng' : '♚ Đen';
+
+            const turnStatus = document.getElementById('turnStatus');
+            if (gameState.turn === currentPlayerColor) {
+                turnStatus.classList.add('active');
+            } else {
+                turnStatus.classList.remove('active');
+            }
+
+            // Update game status messages
+            if (gameState.is_checkmate) {
+                const winner = gameState.turn === 'white' ? 'Đen' : 'Trắng';
+                showMessage(`🎉 Chiến thắng! ${winner} chiến thắng!`, 'success', 'gameSuccess');
+            } else if (gameState.is_stalemate) {
+                showMessage('🤝 Hòa! Không còn nước đi hợp lệ', 'success', 'gameSuccess');
+            } else if (gameState.is_check) {
+                showMessage('⚠️ Vua bị chiếu!', 'error', 'gameError');
+            }
+        }
+
+        function handleSquareClick(squareNotation, squareElement) {
+            if (gameState.turn !== currentPlayerColor) {
+                showMessage('Chưa đến lượt của bạn', 'error', 'gameError');
+                return;
+            }
+
+            if (!selectedSquare) {
+                // Select a piece
+                const piece = getPieceAt(squareNotation);
+                if (piece && isMyPiece(piece)) {
+                    selectedSquare = squareNotation;
+                    squareElement.classList.add('selected');
+                    highlightPossibleMoves(quareNotation);
+                }
+            } else {
+                // Make a move
+                if (selectedSquare === squareNotation) {
+                    // Deselect
+                    clearHighlights();
+                    selectedSquare = null;
+                } else {
+                    // Try to move
+                    makeMove(selectedSquare, squareNotation);
+                    clearHighlights();
+                    selectedSquare = null;
+                }
+            }
+        }
+
+        function highlightPossibleMoves(fromSquare) {
+            const board = document.getElementById('chessboard');
+            gameState.legal_moves.forEach(move => {
+                if (move.substring(0, 2) === fromSquare) {
+                    const toSquare = move.substring(2, 4);
+                    const square = board.querySelector(`[data-square="${toSquare}"]`);
+                    if (square) {
+                        const piece = getPieceAt(toSquare);
+                        if (piece) {
+                            square.classList.add('possible-move', 'capture');
+                        } else {
+                            square.classList.add('possible-move');
+                        }
+                    }
+                }
+            });
+        }
+
+        function clearHighlights() {
+            document.querySelectorAll('.square.selected, .square.possible-move').forEach(el => {
+                el.classList.remove('selected', 'possible-move', 'capture');
+            });
+        }
+
+        function makeMove(from, to) {
+            socket.emit('make_move', {
+                room_id: currentRoomId,
+                from: from,
+                to: to
+            });
+        }
+
+        function getPieceAt(square) {
+            const fen = gameState.fen;
+            const boardArray = fenToBoard(fen);
+            const col = square.charCodeAt(0) - 97;
+            const row = 8 - parseInt(square[1]);
+            return boardArray[row][col];
+        }
+
+        function isMyPiece(piece) {
+            if (currentPlayerColor === 'white') {
+                return piece === piece.toUpperCase();
+            } else {
+                return piece === piece.toLowerCase();
+            }
+        }
+
+        function fenToBoard(fen) {
+            const board = [];
+            const fenBoard = fen.split(' ')[0];
+            const rows = fenBoard.split('/');
+
+            rows.forEach(row => {
+                const boardRow = [];
+                for (let char of row) {
+                    if (isNaN(char)) {
+                        boardRow.push(char);
+                    } else {
+                        for (let i = 0; i < parseInt(char); i++) {
+                            boardRow.push('.');
+                        }
+                    }
+                }
+                board.push(boardRow);
+            });
+
+            return board;
+        }
+
+        function addMoveToHistory(from, to) {
+            const movesList = document.getElementById('movesList');
+            const moveNumber = Math.floor((gameState.moves_history.length) / 2) + 1;
+            const moveItem = document.createElement('div');
+            moveItem.className = 'move-item';
+            moveItem.textContent = `${moveNumber}. ${from} → ${to}`;
+            movesList.appendChild(moveItem);
+            movesList.parentElement.scrollTop = movesList.parentElement.scrollHeight;
+        }
+
+        function showMessage(message, type, elementId) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.classList.add('show');
+
+            setTimeout(() => {
+                element.classList.remove('show');
+            }, 5000);
+        }
+
+        // Set default room ID
+        document.getElementById('roomId').value = 'room_' + Math.random().toString(36).substring(7);
+    </script>
+</body>
+</html>
