@@ -6,7 +6,7 @@ import json
 from datetime import datetime
 import os
 
-app = Flask(__name__)
+app = Flask(__name__, template_folder='templates', static_folder='static')
 app.config['SECRET_KEY'] = 'chess_game_secret_key_2024'
 CORS(app)
 socketio = SocketIO(app, cors_allowed_origins="*")
@@ -25,20 +25,32 @@ class ChessGame:
         self.moves_history = []
         self.game_status = 'waiting'  # waiting, started, finished
         
-    def make_move(self, from_square, to_square):
+    def make_move(self, from_square, to_square, promotion='q'):
         try:
-            move = chess.Move.from_uci(from_square + to_square)
+            # Handle promotion
+            uci_move = from_square + to_square
+            if len(to_square) == 2 and promotion:
+                # Check if it's a pawn promotion
+                piece = self.board.piece_at(chess.parse_square(from_square))
+                if piece and piece.piece_type == chess.PAWN:
+                    to_rank = int(to_square[1])
+                    if to_rank == 8 or to_rank == 1:
+                        uci_move += promotion
+            
+            move = chess.Move.from_uci(uci_move)
             if move in self.board.legal_moves:
                 self.board.push(move)
                 self.moves_history.append({
                     'from': from_square,
                     'to': to_square,
+                    'promotion': promotion if len(uci_move) > 4 else None,
                     'time': datetime.now().isoformat()
                 })
                 self.current_turn = 'black' if self.current_turn == 'white' else 'white'
                 return True
             return False
-        except:
+        except Exception as e:
+            print(f"Move error: {e}")
             return False
     
     def get_board_fen(self):
@@ -58,7 +70,7 @@ class ChessGame:
 
 @app.route('/')
 def index():
-    return jsonify({"message": "Chess Server is running"})
+    return render_template('index.html')
 
 @socketio.on('connect')
 def handle_connect():
@@ -135,6 +147,7 @@ def on_make_move(data):
     room_id = data.get('room_id')
     from_square = data.get('from')
     to_square = data.get('to')
+    promotion = data.get('promotion', 'q')
     
     if room_id not in games:
         emit('error', {'message': 'Phòng không tồn tại'})
@@ -152,7 +165,7 @@ def on_make_move(data):
         return
     
     # Make the move
-    if game.make_move(from_square, to_square):
+    if game.make_move(from_square, to_square, promotion):
         game_state = game.get_game_state()
         
         # Broadcast move to all players in the room
