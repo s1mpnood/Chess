@@ -38,12 +38,90 @@
         </div>
     </div>
 
-    <!-- Room Screen -->
+    <!-- Mode Selection Screen -->
+    <div id="modeScreen" class="screen">
+        <div class="mode-container">
+            <div class="mode-header">
+                <h2>Chọn Chế Độ Chơi</h2>
+                <button onclick="logout()" class="btn-logout">Đăng Xuất</button>
+            </div>
+
+            <div class="mode-grid">
+                <!-- AI Mode -->
+                <div class="mode-card" onclick="showAIDifficulty()">
+                    <div class="mode-icon">🤖</div>
+                    <h3>Máy vs Người</h3>
+                    <p>Chơi với AI</p>
+                    <div class="mode-badge">Một người chơi</div>
+                </div>
+
+                <!-- Local Mode -->
+                <div class="mode-card" onclick="selectMode('local')">
+                    <div class="mode-icon">👥</div>
+                    <h3>Người vs Người</h3>
+                    <p>Cùng một máy</p>
+                    <div class="mode-badge">Hot-seat</div>
+                </div>
+
+                <!-- Online Mode -->
+                <div class="mode-card" onclick="selectMode('online')">
+                    <div class="mode-icon">🌐</div>
+                    <h3>Online</h3>
+                    <p>Chơi qua mạng</p>
+                    <div class="mode-badge">Nhiều người</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Difficulty Selection -->
+    <div id="aiDifficultyScreen" class="screen">
+        <div class="mode-container">
+            <div class="mode-header">
+                <h2>Chọn Độ Khó</h2>
+                <button onclick="backToModeSelection()" class="btn-logout">← Quay Lại</button>
+            </div>
+
+            <div class="difficulty-grid">
+                <div class="difficulty-card easy" onclick="selectAIDifficulty('easy')">
+                    <div class="difficulty-icon">😊</div>
+                    <h3>Dễ</h3>
+                    <p>Phù hợp cho người mới</p>
+                    <div class="difficulty-stats">
+                        <span>⚡ Nhanh</span>
+                        <span>🎯 Random+</span>
+                    </div>
+                </div>
+
+                <div class="difficulty-card medium" onclick="selectAIDifficulty('medium')">
+                    <div class="difficulty-icon">🎯</div>
+                    <h3>Trung Bình</h3>
+                    <p>Thử thách vừa phải</p>
+                    <div class="difficulty-stats">
+                        <span>⚡ Vừa</span>
+                        <span>🎯 Depth 2</span>
+                    </div>
+                </div>
+
+                <div class="difficulty-card hard" onclick="selectAIDifficulty('hard')">
+                    <div class="difficulty-icon">🔥</div>
+                    <h3>Khó</h3>
+                    <p>Cho cao thủ</p>
+                    <div class="difficulty-stats">
+                        <span>⚡ Chậm</span>
+                        <span>🎯 Depth 3</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Room Screen (Online Mode) -->
     <div id="roomScreen" class="screen">
         <div class="room-container">
             <div class="room-header">
-                <h2>Chọn Phòng Chơi</h2>
-                <button onclick="logout()" class="btn-logout">Đăng Xuất</button>
+                <h2>Phòng Chơi Online</h2>
+                <button onclick="backToModeSelection()" class="btn-logout">← Quay Lại</button>
             </div>
 
             <div class="room-content">
@@ -70,6 +148,14 @@
                 <p>ID Phòng Của Bạn: <strong id="displayRoomId"></strong></p>
                 <button onclick="copyRoomId()" class="btn-secondary">Copy ID</button>
                 <p class="waiting-text">Đang chờ người chơi khác...</p>
+                <div class="connection-guide">
+                    <h4>📱 Cách kết nối với bạn bè:</h4>
+                    <ol>
+                        <li><strong>Cùng Wifi:</strong> Bạn bè truy cập: <code id="localIP">http://[IP của bạn]:5000</code></li>
+                        <li><strong>Qua Internet:</strong> Cần deploy lên hosting (Render, Railway, Heroku)</li>
+                        <li><strong>Test nhanh:</strong> Mở tab ẩn danh (Ctrl+Shift+N) trên cùng máy</li>
+                    </ol>
+                </div>
             </div>
         </div>
     </div>
@@ -83,7 +169,7 @@
                     <span class="player-color white-color">⚪</span>
                 </div>
                 <div class="game-info">
-                    <h3>ID Phòng: <span id="gameRoomId"></span></h3>
+                    <h3 id="gameModeDisplay">Chế độ: Online</h3>
                     <div id="turnIndicator" class="turn-white">Lượt Trắng</div>
                 </div>
                 <div class="player-info">

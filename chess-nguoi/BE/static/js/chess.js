@@ -5,6 +5,8 @@ let currentColor = null;
 let selectedSquare = null;
 let gameBoard = null;
 let isConnected = false;
+let currentGameMode = null;
+let selectedAIDifficulty = 'medium';
 
 // Initialize Socket.IO connection
 function initSocket() {
@@ -29,15 +31,41 @@ function initSocket() {
         currentRoom = data.room_id;
         currentColor = data.player_color;
         gameBoard = data.game_state;
+        currentGameMode = gameBoard.game_mode;
         
         showScreen('gameScreen');
-        document.getElementById('gameRoomId').textContent = currentRoom;
+        
+        // Update mode display
+        const modeNames = {
+            'ai': 'Máy vs Người',
+            'local': 'Người vs Người (Cùng máy)',
+            'online': 'Online'
+        };
+        
+        let modeText = 'Chế độ: ' + modeNames[currentGameMode];
+        if (currentGameMode === 'ai' && data.ai_difficulty) {
+            const difficultyNames = {
+                'easy': 'Dễ',
+                'medium': 'Trung bình',
+                'hard': 'Khó'
+            };
+            modeText += ` (${difficultyNames[data.ai_difficulty]})`;
+        }
+        document.getElementById('gameModeDisplay').textContent = modeText;
         
         // Update player names
-        if (currentColor === 'white') {
-            document.getElementById('whitePlayerName').textContent = currentUser.name;
+        document.getElementById('whitePlayerName').textContent = currentUser.name;
+        if (currentGameMode === 'ai') {
+            const aiNames = {
+                'easy': 'AI (Dễ)',
+                'medium': 'AI (Trung bình)',
+                'hard': 'AI (Khó)'
+            };
+            document.getElementById('blackPlayerName').textContent = aiNames[data.ai_difficulty] || 'AI';
+        } else if (currentGameMode === 'local') {
+            document.getElementById('blackPlayerName').textContent = 'Người chơi 2';
         } else {
-            document.getElementById('blackPlayerName').textContent = currentUser.name;
+            document.getElementById('blackPlayerName').textContent = 'Đang chờ...';
         }
         
         updateBoard();
@@ -69,7 +97,7 @@ function initSocket() {
         gameBoard = data.game_state;
         updateBoard();
         updateTurn();
-        addMoveToHistory(data.from, data.to);
+        addMoveToHistory(data.from, data.to, data.is_ai_move);
     });
 
     socket.on('game_reset', (data) => {
@@ -119,7 +147,7 @@ function handleLogin() {
     };
 
     localStorage.setItem('user', JSON.stringify(currentUser));
-    showScreen('roomScreen');
+    showScreen('modeScreen');
 }
 
 function handleRegister() {
@@ -144,17 +172,113 @@ function handleRegister() {
     };
 
     localStorage.setItem('user', JSON.stringify(currentUser));
-    showScreen('roomScreen');
+    showScreen('modeScreen');
 }
 
 function logout() {
-    currentUser = null;
-    currentRoom = null;
-    localStorage.removeItem('user');
-    if (socket && isConnected) {
-        socket.disconnect();
+    if (confirm('Bạn có chắc muốn đăng xuất?')) {
+        // Disconnect socket first
+        if (socket && isConnected) {
+            socket.disconnect();
+        }
+        
+        // Clear all game state
+        currentUser = null;
+        currentRoom = null;
+        currentColor = null;
+        currentGameMode = null;
+        selectedAIDifficulty = 'medium';
+        selectedSquare = null;
+        gameBoard = null;
+        
+        // Clear localStorage
+        localStorage.removeItem('user');
+        
+        // Clear all input fields
+        document.getElementById('loginEmail').value = '';
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('registerName').value = '';
+        document.getElementById('registerEmail').value = '';
+        document.getElementById('registerPassword').value = '';
+        document.getElementById('registerConfirm').value = '';
+        document.getElementById('roomIdInput').value = '';
+        
+        // Hide room info
+        document.getElementById('roomInfo').classList.add('hidden');
+        
+        // Clear moves history
+        const movesList = document.getElementById('movesList');
+        if (movesList) {
+            movesList.innerHTML = '';
+        }
+        
+        // Show auth screen
+        showScreen('authScreen');
+        
+        // Reinitialize socket connection
+        setTimeout(() => {
+            initSocket();
+        }, 300);
     }
-    location.reload();
+}
+
+// Mode Selection Functions
+function showAIDifficulty() {
+    showScreen('aiDifficultyScreen');
+}
+
+function selectAIDifficulty(difficulty) {
+    selectedAIDifficulty = difficulty;
+    selectMode('ai');
+}
+
+function selectMode(mode) {
+    if (!isConnected) {
+        showNotification('Đang kết nối đến server...');
+        setTimeout(() => {
+            if (isConnected) {
+                selectMode(mode);
+            }
+        }, 1000);
+        return;
+    }
+    
+    currentGameMode = mode;
+    
+    if (mode === 'online') {
+        showScreen('roomScreen');
+    } else {
+        // For AI and Local modes, create a room automatically
+        const roomId = 'GAME_' + Math.random().toString(36).substr(2, 9).toUpperCase();
+        
+        socket.emit('join_room', {
+            room_id: roomId,
+            player_name: currentUser.name,
+            game_mode: mode,
+            ai_difficulty: mode === 'ai' ? selectedAIDifficulty : null
+        });
+    }
+}
+
+function backToModeSelection() {
+    // Clear room info
+    document.getElementById('roomInfo').classList.add('hidden');
+    document.getElementById('roomIdInput').value = '';
+    
+    // Reset game state if in a room
+    if (currentRoom) {
+        if (socket && isConnected) {
+            socket.emit('leave_room', { room_id: currentRoom });
+        }
+        currentRoom = null;
+        currentColor = null;
+        currentGameMode = null;
+        selectedSquare = null;
+        gameBoard = null;
+    }
+    
+    // Show mode selection screen
+    showScreen('modeScreen');
 }
 
 // Room Functions
@@ -168,11 +292,15 @@ function createRoom() {
     
     socket.emit('join_room', {
         room_id: roomId,
-        player_name: currentUser.name
+        player_name: currentUser.name,
+        game_mode: 'online'
     });
 
     document.getElementById('displayRoomId').textContent = roomId;
     document.getElementById('roomInfo').classList.remove('hidden');
+    
+    // Try to get local IP (won't work for actual IP, just show instruction)
+    document.getElementById('localIP').textContent = 'http://[IP của bạn]:5000';
 }
 
 function joinRoom() {
@@ -190,7 +318,8 @@ function joinRoom() {
 
     socket.emit('join_room', {
         room_id: roomId,
-        player_name: currentUser.name
+        player_name: currentUser.name,
+        game_mode: 'online'
     });
 }
 
@@ -254,10 +383,22 @@ function updateBoard() {
 }
 
 function handleSquareClick(square, piece) {
-    // Check if it's player's turn
-    if (gameBoard.turn !== currentColor) {
-        showNotification('Không phải lượt của bạn!');
-        return;
+    // For local mode, allow both players to move
+    if (currentGameMode === 'local') {
+        // No turn restriction for local mode
+    } 
+    // For AI and online modes, check turn
+    else if (currentGameMode === 'ai') {
+        if (gameBoard.turn !== 'white') {
+            showNotification('Đang là lượt của AI!');
+            return;
+        }
+    }
+    else if (currentGameMode === 'online') {
+        if (gameBoard.turn !== currentColor) {
+            showNotification('Không phải lượt của bạn!');
+            return;
+        }
     }
 
     // Check if game is still active
@@ -268,7 +409,7 @@ function handleSquareClick(square, piece) {
 
     if (selectedSquare === null) {
         // Select a piece
-        if (piece && isPieceOwner(piece)) {
+        if (piece && canSelectPiece(piece)) {
             selectedSquare = square;
             updateBoard();
         }
@@ -283,6 +424,32 @@ function handleSquareClick(square, piece) {
     }
 }
 
+function canSelectPiece(piece) {
+    const whiteSymbols = ['♙', '♘', '♗', '♖', '♕', '♔'];
+    const blackSymbols = ['♟', '♞', '♝', '♜', 'q', 'k'];
+    
+    // For local mode, allow selecting pieces based on current turn
+    if (currentGameMode === 'local') {
+        if (gameBoard.turn === 'white') {
+            return whiteSymbols.includes(piece);
+        } else {
+            return blackSymbols.includes(piece);
+        }
+    }
+    
+    // For AI mode, only white pieces
+    if (currentGameMode === 'ai') {
+        return whiteSymbols.includes(piece);
+    }
+    
+    // For online mode, check color
+    if (currentColor === 'white') {
+        return whiteSymbols.includes(piece);
+    } else {
+        return blackSymbols.includes(piece);
+    }
+}
+
 function makeMove(from, to) {
     socket.emit('make_move', {
         room_id: currentRoom,
@@ -293,17 +460,6 @@ function makeMove(from, to) {
     
     selectedSquare = null;
     updateBoard();
-}
-
-function isPieceOwner(piece) {
-    const whiteSymbols = ['♙', '♘', '♗', '♖', '♕', '♔'];
-    const blackSymbols = ['♟', '♞', '♝', '♜', '♛', '♚'];
-    
-    if (currentColor === 'white') {
-        return whiteSymbols.includes(piece);
-    } else {
-        return blackSymbols.includes(piece);
-    }
 }
 
 function getSquareName(row, col) {
@@ -368,12 +524,13 @@ function updateTurn() {
     }
 }
 
-function addMoveToHistory(from, to) {
+function addMoveToHistory(from, to, isAiMove) {
     const movesList = document.getElementById('movesList');
     const moveItem = document.createElement('div');
     moveItem.className = 'move-item';
     const moveNumber = Math.floor(movesList.children.length / 2) + 1;
-    moveItem.textContent = `${moveNumber}. ${from.toUpperCase()} → ${to.toUpperCase()}`;
+    const aiLabel = isAiMove ? ' (AI)' : '';
+    moveItem.textContent = `${moveNumber}. ${from.toUpperCase()} → ${to.toUpperCase()}${aiLabel}`;
     movesList.appendChild(moveItem);
     movesList.scrollTop = movesList.scrollHeight;
 }
@@ -388,13 +545,27 @@ function resetGame() {
 
 function leaveGame() {
     if (confirm('Bạn có chắc muốn rời phòng?')) {
-        socket.disconnect();
+        // Emit leave room event
+        if (currentRoom && socket && isConnected) {
+            socket.emit('leave_room', { room_id: currentRoom });
+        }
+        
+        // Clear game state
         currentRoom = null;
         currentColor = null;
+        selectedSquare = null;
+        gameBoard = null;
+        
+        // Clear moves history
+        const movesList = document.getElementById('movesList');
+        if (movesList) {
+            movesList.innerHTML = '';
+        }
+        
+        // Go back to mode selection
         setTimeout(() => {
-            showScreen('roomScreen');
-            location.reload();
-        }, 500);
+            showScreen('modeScreen');
+        }, 300);
     }
 }
 
@@ -415,11 +586,24 @@ function showNotification(message) {
 window.addEventListener('load', () => {
     const savedUser = localStorage.getItem('user');
     if (savedUser) {
-        currentUser = JSON.parse(savedUser);
-        showScreen('roomScreen');
+        try {
+            currentUser = JSON.parse(savedUser);
+            showScreen('modeScreen');
+        } catch (e) {
+            console.error('Error parsing saved user:', e);
+            localStorage.removeItem('user');
+            showScreen('authScreen');
+        }
     } else {
         showScreen('authScreen');
     }
     
     initSocket();
+});
+
+// Handle page unload
+window.addEventListener('beforeunload', () => {
+    if (socket && isConnected && currentRoom) {
+        socket.emit('leave_room', { room_id: currentRoom });
+    }
 });

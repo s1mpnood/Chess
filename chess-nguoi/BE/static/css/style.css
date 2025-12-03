@@ -436,6 +436,185 @@ body {
     color: #667eea;
 }
 
+/* ===== MODE SELECTION SCREEN ===== */
+.mode-container {
+    width: 100%;
+    max-width: 900px;
+    padding: 20px;
+}
+
+.mode-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+    margin-bottom: 30px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+.mode-header h2 {
+    color: #667eea;
+}
+
+.mode-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.mode-card {
+    background: white;
+    border-radius: 15px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+}
+
+.mode-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 15px 40px rgba(102, 126, 234, 0.3);
+}
+
+.mode-icon {
+    font-size: 60px;
+    margin-bottom: 20px;
+}
+
+.mode-card h3 {
+    color: #333;
+    margin-bottom: 10px;
+    font-size: 22px;
+}
+
+.mode-card p {
+    color: #888;
+    margin-bottom: 20px;
+    font-size: 14px;
+}
+
+.mode-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* ===== AI DIFFICULTY SCREEN ===== */
+.difficulty-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+}
+
+.difficulty-card {
+    background: white;
+    border-radius: 15px;
+    padding: 30px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+    border: 3px solid transparent;
+}
+
+.difficulty-card:hover {
+    transform: translateY(-10px);
+}
+
+.difficulty-card.easy {
+    border-color: #4caf50;
+}
+
+.difficulty-card.easy:hover {
+    box-shadow: 0 15px 40px rgba(76, 175, 80, 0.3);
+}
+
+.difficulty-card.medium {
+    border-color: #ff9800;
+}
+
+.difficulty-card.medium:hover {
+    box-shadow: 0 15px 40px rgba(255, 152, 0, 0.3);
+}
+
+.difficulty-card.hard {
+    border-color: #f44336;
+}
+
+.difficulty-card.hard:hover {
+    box-shadow: 0 15px 40px rgba(244, 67, 54, 0.3);
+}
+
+.difficulty-icon {
+    font-size: 60px;
+    margin-bottom: 15px;
+}
+
+.difficulty-card h3 {
+    color: #333;
+    margin-bottom: 10px;
+    font-size: 24px;
+}
+
+.difficulty-card p {
+    color: #888;
+    margin-bottom: 15px;
+    font-size: 14px;
+}
+
+.difficulty-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12px;
+    color: #666;
+}
+
+.difficulty-stats span {
+    background: #f5f5f5;
+    padding: 5px 10px;
+    border-radius: 15px;
+}
+
+.connection-guide {
+    margin-top: 20px;
+    text-align: left;
+    padding: 15px;
+    background: #fff3cd;
+    border-left: 4px solid #ffc107;
+    border-radius: 5px;
+}
+
+.connection-guide h4 {
+    color: #856404;
+    margin-bottom: 10px;
+}
+
+.connection-guide ol {
+    margin-left: 20px;
+    color: #856404;
+}
+
+.connection-guide li {
+    margin-bottom: 8px;
+    line-height: 1.6;
+}
+
+.connection-guide code {
+    background: #fff;
+    padding: 2px 6px;
+    border-radius: 3px;
+    color: #667eea;
+    font-weight: 600;
+}
+
 @keyframes slideUp {
     from {
         opacity: 0;
@@ -461,6 +640,10 @@ body {
 }
 
 @media (max-width: 768px) {
+    .mode-grid {
+        grid-template-columns: 1fr;
+    }
+    
     .game-content {
         flex-direction: column;
     }
